@@ -52,6 +52,10 @@ MultiSerialInterface interface_manager;
 #if defined(ENABLE_USB_INTERFACE)
   #include <helpers/ArduinoSerialInterface.h>
   ArduinoSerialInterface usb_serial_interface;
+  #if defined(MG24_PLATFORM)
+    #include <helpers/silabs/BufferedSerial.h>
+    BufferedSerial usb_serial(Serial);
+  #endif
 #endif
 
 // include ethernet interface
@@ -215,7 +219,12 @@ void setup() {
 
 // add usb interface
 #if defined(ENABLE_USB_INTERFACE)
+#if defined(MG24_PLATFORM)
+  usb_serial.begin();
+  usb_serial_interface.begin(usb_serial);
+#else
   usb_serial_interface.begin(Serial);
+#endif
   interface_manager.addInterface(InterfaceType::USB, &usb_serial_interface);
 #endif
 
