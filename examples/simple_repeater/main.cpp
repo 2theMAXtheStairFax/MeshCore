@@ -68,7 +68,7 @@ void setup() {
   fast_rng.begin(radio_driver.getRngSeed());
 
   FILESYSTEM* fs;
-#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+#if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM) || defined(MG24_PLATFORM)
   InternalFS.begin();
   fs = &InternalFS;
   IdentityStore store(InternalFS, "");
@@ -182,6 +182,24 @@ void loop() {
     }
   } else {
     userBtnDownAt = 0;
+  }
+#endif
+
+#if defined(MG24_PLATFORM) && defined(PIN_USER_BTN)
+  // Hold the user button to send one flood advert.
+  static unsigned long advertBtnDownAt = 0;
+  static bool advertBtnSent = false;
+  if (digitalRead(PIN_USER_BTN) == LOW) {
+    if (advertBtnDownAt == 0) {
+      advertBtnDownAt = millis();
+    } else if (!advertBtnSent && millis() - advertBtnDownAt >= 1500) {
+      the_mesh.sendSelfAdvertisement(0, true);
+      Serial.println("Advert sent");
+      advertBtnSent = true;
+    }
+  } else {
+    advertBtnDownAt = 0;
+    advertBtnSent = false;
   }
 #endif
 
