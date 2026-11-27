@@ -22,6 +22,13 @@ public:
     pinMode(LED_BUILTIN, OUTPUT);
     setLed(false);
     pinMode(PIN_USER_BTN, INPUT_PULLUP);
+#ifdef BLE_PIN_CODE
+    // 2.4GHz antenna switch: power it and select the onboard antenna
+    pinMode(PB5, OUTPUT);
+    digitalWrite(PB5, HIGH);
+    pinMode(PB4, OUTPUT);
+    digitalWrite(PB4, LOW);
+#endif
     pinMode(PIN_LORA_CE, OUTPUT);
     digitalWrite(PIN_LORA_CE, HIGH);   // radio module LDO enable
     delay(10);
