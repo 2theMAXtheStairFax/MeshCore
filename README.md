@@ -1,3 +1,36 @@
+# Aerial Repeater Link: Heltec V4 + MAVLink GPS
+
+> [!NOTE]
+> This is the `heltec-v4-mavlink-gps` branch of [2theMAX's MeshCore fork](https://github.com/2theMAXtheStairFax/MeshCore). Upstream MeshCore's README follows below the line. See [my profile](https://github.com/2theMAXtheStairFax) for my other mesh radio work.
+
+This branch puts a MeshCore repeater on an aircraft and has it take its position from the flight controller instead of its own GPS module. The Heltec V4 reads the FC's MAVLink telemetry and puts live latitude, longitude and altitude in its adverts. That suits a board whose only spare UART is already wired to the FC.
+
+### What changed
+
+- **`MAVLinkLocationProvider`** ([src/helpers/sensors/MAVLinkLocationProvider.h](src/helpers/sensors/MAVLinkLocationProvider.h)): a minimal MAVLink v1/v2 parser that reads `GLOBAL_POSITION_INT`, `GPS_RAW_INT` and `SYSTEM_TIME` and implements MeshCore's `LocationProvider` interface. On the Heltec V4 it replaces the NMEA provider.
+- **GPS turns on at every boot** (`PERSISTANT_GPS`, `ENV_SKIP_GPS_DETECT`). You don't need to run `gps on` after each power cycle. The boot-time GPS sniff is skipped because it often missed a 1 Hz MAVLink stream.
+- **Crash fix:** the `gps` CLI command no longer crashes when no GPS has been detected yet.
+
+### Wiring and FC setup
+
+- Connect an FC telemetry port to the V4's GPS UART (GPIO38/GPIO39), plus ground.
+- In ArduPilot, set that port's `SERIALx_PROTOCOL` to MAVLink and `SERIALx_BAUD` to `57` (57600). This must match `GPS_BAUD_RATE` in [variants/heltec_v4/platformio.ini](variants/heltec_v4/platformio.ini).
+- `PIN_GPS_RX` and `PIN_GPS_TX` are swapped from the board's defaults, because the FC wires on my build are crossed relative to the silkscreen labels. If your wiring follows the labels, swap them back in `platformio.ini`.
+
+### Build
+
+The change is in the shared V4 `target.cpp`, so every Heltec V4 environment uses it:
+
+```bash
+pio run -e heltec_v4_repeater -t upload
+```
+
+### Status
+
+Tested end to end against a live ArduPlane flight controller: per-message CRC checks passed, the FC got a 3D fix (5 satellites), and live latitude, longitude and altitude showed up in the node's adverts.
+
+---
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
