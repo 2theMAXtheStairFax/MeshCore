@@ -1,3 +1,44 @@
+# Seeed Studio XIAO MG24 + LR2021
+
+> [!NOTE]
+> This is the `xiao-mg24-lr2021` branch of [2theMAX's MeshCore fork](https://github.com/2theMAXtheStairFax/MeshCore). Upstream MeshCore's README follows below the line. See [my profile](https://github.com/2theMAXtheStairFax) for my other mesh radio work.
+
+This branch ports MeshCore to the Silicon Labs EFR32MG24. The target is a Seeed Studio XIAO MG24 Sense on a Modular Mesh Maker carrier with a NiceRF LoRa2021F33-2G4 module (Semtech LR2021), running sub-GHz only.
+
+### Firmware
+
+| Environment | What it is |
+|---|---|
+| `xiao_mg24_repeater` | Repeater. Hold the USER button for 1.5 s to send a flood advert. |
+| `xiao_mg24_companion_radio_ble` | Companion over BLE (Nordic UART service, passkey pairing) and USB |
+| `xiao_mg24_companion_radio_usb` | USB-only companion, with a shorter offline queue to fit in RAM |
+
+### What's in the port
+
+- **Storage:** LittleFS on internal flash, in the linker's storage region below NVM3.
+- **BLE:** builds with the Arduino core's "BLE (Silabs)" stack instead of the Matter stack that Seeed's platform hardcodes ([arch/silabs](arch/silabs)), and uses the onboard 2.4 GHz antenna.
+- **Silicon Labs core gaps:**
+  - `millis()` is wrapped, because global constructors run before SYSRTC is clocked.
+  - Adds a `Stream.h` shim and `printFormat()`.
+- **Status LED:** yellow LED status patterns.
+- **Radio:** defaults to 910.525 MHz, SF7. The chip drives the module's PA, which the datasheet rates to about 30 dBm at the antenna, so `LORA_TX_POWER` starts at 0.
+
+### Build
+
+You need PlatformIO Core 6.1.16 or later.
+
+```bash
+pio run -e xiao_mg24_repeater
+```
+
+Before you deploy a repeater, change `ADVERT_NAME` and `ADMIN_PASSWORD` in [variants/xiao_mg24/platformio.ini](variants/xiao_mg24/platformio.ini).
+
+### Known issue
+
+The USB companion loses long frames: up to about 45% at 168 bytes, with USART0 RX overflow flagged. The core's UART driver buffers only 32 bytes. Draining it from a 1 ms task wasn't enough, so the fix needs to happen in the core's UART driver setup.
+
+---
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
