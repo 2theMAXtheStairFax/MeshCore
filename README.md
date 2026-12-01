@@ -1,3 +1,33 @@
+# u-blox M10 GPS on the Heltec T114 (rev2)
+
+> [!NOTE]
+> This is the `heltec-t114-p1-gps` branch of [2theMAX's MeshCore fork](https://github.com/2theMAXtheStairFax/MeshCore). Upstream MeshCore's README follows below the line. See [my profile](https://github.com/2theMAXtheStairFax) for my other mesh radio work.
+
+This branch adds a hand-wired u-blox M10 GPS module (tested with a Foxeer M10Q-180) on the T114's P1 header, tracking GPS, Galileo, BeiDou, GLONASS and QZSS at the same time.
+
+### What changed
+
+- **GPS on the P1 header.** The GPS moves off the GNSS connector, where GPIO37 collides with `SX126X_POWER_EN` and no mating cable was available, onto the P1 header's spare UART1. It runs at 115200 baud. `GPS_EN` and `GPS_RESET` are disabled because the module has neither line, and the shutdown path handles their absence.
+- **All constellations on the M10** (`GPS_UBLOX_M10`). At reset the firmware sends a binary UBX-CFG-VALSET frame, with its checksum computed at runtime, that enables all five systems. Before this the module reported at most 12 satellites in use, though the M10 can track up to 32.
+- **New environment** `Heltec_t114_companion_radio_ble_usb`: a companion with BLE and USB at the same time, and the GPS page turned on in the UI.
+
+### Wiring
+
+| T114 P1 header | GPS module |
+|---|---|
+| GPIO10 (UART1 TX) | RX |
+| GPIO9 (UART1 RX) | TX |
+
+Add power and ground to suit your module. The pins are set in [variants/heltec_t114/variant.h](variants/heltec_t114/variant.h), so every T114 environment on this branch expects the GPS on P1. The GNSS connector is no longer used.
+
+### Build
+
+```bash
+pio run -e Heltec_t114_companion_radio_ble_usb -t upload
+```
+
+---
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
